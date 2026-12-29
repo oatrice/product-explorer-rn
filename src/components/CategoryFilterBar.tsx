@@ -4,6 +4,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  View,
 } from 'react-native';
 
 interface CategoryFilterBarProps {
@@ -18,44 +19,56 @@ export function CategoryFilterBar({
   onSelectCategory,
 }: CategoryFilterBarProps) {
   return (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      contentContainerStyle={styles.container}
-      accessibilityRole="tablist"
-    >
-      {categories.map((category) => {
-        const isSelected = category === selectedCategory;
-        return (
-          <Pressable
-            key={category}
-            onPress={() => onSelectCategory(category)}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: isSelected }}
-            style={[
-              styles.chip,
-              isSelected ? styles.chipSelected : styles.chipDefault,
-            ]}
-          >
-            <Text
+    <View style={styles.wrapper}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={styles.scrollView}
+        contentContainerStyle={styles.container}
+        accessibilityRole="tablist"
+      >
+        {categories.map((category) => {
+          const isSelected = category === selectedCategory;
+          return (
+            <Pressable
+              key={category}
+              onPress={() => onSelectCategory(category)}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: isSelected }}
               style={[
-                styles.chipText,
-                isSelected ? styles.chipTextSelected : styles.chipTextDefault,
+                styles.chip,
+                isSelected ? styles.chipSelected : styles.chipDefault,
               ]}
             >
-              {category}
-            </Text>
-          </Pressable>
-        );
-      })}
-    </ScrollView>
+              <Text
+                style={[
+                  styles.chipText,
+                  isSelected ? styles.chipTextSelected : styles.chipTextDefault,
+                ]}
+              >
+                {category}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  wrapper: {
+    height: 48,
+    flexShrink: 0,
+    justifyContent: 'center',
+  },
+  scrollView: {
+    flexGrow: 0,
+  },
   container: {
     paddingHorizontal: 16,
     paddingBottom: 12,
+    alignItems: 'center',
     gap: 8,
   },
   chip: {

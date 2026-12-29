@@ -207,9 +207,10 @@ const styles = StyleSheet.create({
     marginHorizontal: 8,
   },
   iconPill: {
-    minWidth: 52,
-    height: 30,
-    borderRadius: 15,
+    width: 56,
+    height: 32,
+    borderRadius: 16,
+    overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: 'transparent',

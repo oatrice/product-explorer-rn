@@ -1,0 +1,170 @@
+import React from 'react';
+import {
+  ActivityIndicator,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { RouteProp, useRoute } from '@react-navigation/native';
+import { FavoriteButton } from '../components/FavoriteButton';
+import { ProductImage } from '../components/ProductImage';
+import { formatPrice } from '../services/productApi';
+import { useFavorites } from '../state/FavoritesContext';
+import { useProducts } from '../state/ProductsContext';
+import { RootStackParamList } from '../types/navigation';
+
+type DetailRouteProp = RouteProp<RootStackParamList, 'ProductDetail'>;
+
+export function ProductDetailScreen() {
+  const route = useRoute<DetailRouteProp>();
+  const { productId } = route.params;
+  const { getProductById, isLoading } = useProducts();
+  const { isFavorite, toggleFavorite, favorites } = useFavorites();
+
+  const product =
+    getProductById(productId) ?? favorites.find((item) => item.id === productId);
+
+  if (!product && isLoading) {
+    return (
+      <View style={styles.centered}>
+        <ActivityIndicator size="large" color="#0F766E" />
+      </View>
+    );
+  }
+
+  if (!product) {
+    return (
+      <View style={styles.centered}>
+        <Text style={styles.notFoundTitle}>Product not found.</Text>
+        <Text style={styles.notFoundSubtitle}>
+          Please return to the product list and try again.
+        </Text>
+      </View>
+    );
+  }
+
+  const favorite = isFavorite(product.id);
+
+  return (
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={styles.content}
+    >
+      <View style={styles.imageWrapper}>
+        <ProductImage
+          uri={product.image}
+          title={product.title}
+          style={styles.image}
+        />
+      </View>
+
+      <View style={styles.details}>
+        <View style={styles.badge}>
+          <Text style={styles.badgeText}>{product.category}</Text>
+        </View>
+
+        <Text style={styles.title} accessibilityRole="header">
+          {product.title}
+        </Text>
+
+        <Text style={styles.price}>{formatPrice(product.price)}</Text>
+
+        <Text style={styles.sectionLabel}>Description</Text>
+        <Text style={styles.description}>{product.description}</Text>
+
+        <View style={styles.buttonContainer}>
+          <FavoriteButton
+            testID="detail-favorite-button"
+            variant="full"
+            isFavorite={favorite}
+            onPress={() => toggleFavorite(product)}
+            productTitle={product.title}
+          />
+        </View>
+      </View>
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#FFFFFF',
+  },
+  content: {
+    paddingBottom: 32,
+  },
+  centered: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 24,
+    backgroundColor: '#FFFFFF',
+    gap: 8,
+  },
+  notFoundTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#111827',
+  },
+  notFoundSubtitle: {
+    fontSize: 14,
+    color: '#6B7280',
+    textAlign: 'center',
+  },
+  imageWrapper: {
+    backgroundColor: '#F9FAFB',
+    padding: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderBottomWidth: 1,
+    borderBottomColor: '#E5E7EB',
+  },
+  image: {
+    width: '100%',
+    height: 260,
+  },
+  details: {
+    padding: 20,
+    gap: 10,
+  },
+  badge: {
+    alignSelf: 'flex-start',
+    backgroundColor: '#ECFDF5',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 12,
+  },
+  badgeText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#047857',
+    textTransform: 'capitalize',
+  },
+  title: {
+    fontSize: 22,
+    fontWeight: '700',
+    color: '#111827',
+    lineHeight: 28,
+  },
+  price: {
+    fontSize: 24,
+    fontWeight: '800',
+    color: '#0F766E',
+  },
+  sectionLabel: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#374151',
+    marginTop: 8,
+  },
+  description: {
+    fontSize: 15,
+    lineHeight: 22,
+    color: '#4B5563',
+  },
+  buttonContainer: {
+    marginTop: 16,
+  },
+});

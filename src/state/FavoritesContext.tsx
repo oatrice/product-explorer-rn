@@ -49,8 +49,15 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
         const stored = await AsyncStorage.getItem(FAVORITES_STORAGE_KEY);
         if (!isMounted || !stored) return;
         const parsed: unknown = JSON.parse(stored);
-        if (Array.isArray(parsed) && !hasUserMutatedRef.current) {
-          setFavorites(deduplicateProducts(parsed as Product[]));
+        if (Array.isArray(parsed)) {
+          const storedFavorites = deduplicateProducts(parsed as Product[]);
+          if (hasUserMutatedRef.current) {
+            // User already changed favorites before storage finished loading.
+            // Merge stored items into current state so we don't lose old favorites.
+            setFavorites((prev) => deduplicateProducts([...prev, ...storedFavorites]));
+          } else {
+            setFavorites(storedFavorites);
+          }
         }
       } catch {
         // Ignore corrupted or unavailable storage and keep empty in-memory list

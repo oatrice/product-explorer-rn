@@ -2,6 +2,7 @@ import React, { useCallback, useRef, useState } from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import {
+  Animated,
   NativeScrollEvent,
   NativeSyntheticEvent,
   Pressable,
@@ -23,6 +24,9 @@ const Stack = createNativeStackNavigator<RootStackParamList>();
 
 type TabKey = 'Products' | 'Favorites';
 
+const PILL_WIDTH = 56;
+const PILL_HEIGHT = 32;
+
 function TabIcon({
   symbol,
   focused,
@@ -31,7 +35,7 @@ function TabIcon({
   focused: boolean;
 }) {
   return (
-    <View style={[styles.iconPill, focused && styles.iconPillActive]}>
+    <View style={styles.iconSlot}>
       <Text
         style={[
           styles.iconText,
@@ -49,6 +53,7 @@ function HomeTabs() {
   const insets = useSafeAreaInsets();
   const { favorites } = useFavorites();
   const pagerRef = useRef<ScrollView>(null);
+  const scrollX = useRef(new Animated.Value(0)).current;
   const [activeTab, setActiveTab] = useState<TabKey>('Products');
 
   const goToTab = useCallback(
@@ -69,6 +74,14 @@ function HomeTabs() {
     [width]
   );
 
+  const tabWidth = width / 2;
+  const pillInitialLeft = tabWidth / 2 - PILL_WIDTH / 2;
+  const indicatorTranslateX = scrollX.interpolate({
+    inputRange: [0, width],
+    outputRange: [0, tabWidth],
+    extrapolate: 'clamp',
+  });
+
   const isProductsActive = activeTab === 'Products';
   const isFavoritesActive = activeTab === 'Favorites';
 
@@ -78,13 +91,17 @@ function HomeTabs() {
         <Text style={styles.headerTitle}>{activeTab}</Text>
       </View>
 
-      <ScrollView
+      <Animated.ScrollView
         ref={pagerRef}
         horizontal
         pagingEnabled
         showsHorizontalScrollIndicator={false}
         bounces={false}
         keyboardShouldPersistTaps="handled"
+        onScroll={Animated.event(
+          [{ nativeEvent: { contentOffset: { x: scrollX } } }],
+          { useNativeDriver: true }
+        )}
         onMomentumScrollEnd={handleMomentumScrollEnd}
         scrollEventThrottle={16}
         style={styles.pager}
@@ -95,9 +112,20 @@ function HomeTabs() {
         <View style={{ width, flex: 1 }}>
           <FavoritesScreen />
         </View>
-      </ScrollView>
+      </Animated.ScrollView>
 
       <View style={[styles.tabBar, { paddingBottom: Math.max(insets.bottom, 8) }]}>
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            styles.slidingPill,
+            {
+              left: pillInitialLeft,
+              transform: [{ translateX: indicatorTranslateX }],
+            },
+          ]}
+        />
+
         <Pressable
           onPress={() => goToTab('Products')}
           accessibilityRole="tab"
@@ -203,20 +231,20 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 12,
-    marginHorizontal: 8,
   },
-  iconPill: {
-    width: 56,
-    height: 32,
-    borderRadius: 16,
-    overflow: 'hidden',
+  slidingPill: {
+    position: 'absolute',
+    top: 8,
+    width: PILL_WIDTH,
+    height: PILL_HEIGHT,
+    borderRadius: PILL_HEIGHT / 2,
+    backgroundColor: '#CCFBF1',
+  },
+  iconSlot: {
+    width: PILL_WIDTH,
+    height: PILL_HEIGHT,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'transparent',
-  },
-  iconPillActive: {
-    backgroundColor: '#CCFBF1',
   },
   iconText: {
     fontSize: 18,

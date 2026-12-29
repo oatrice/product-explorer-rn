@@ -1,7 +1,8 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import {
   ActivityIndicator,
   Animated,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -130,50 +131,44 @@ export function ProductDetailScreen() {
     contentOpacity,
   ]);
 
-  useEffect(() => {
-    if (!navigation?.addListener) return;
+  const handleBack = useCallback(() => {
+    if (isExitingRef.current || !product) {
+      navigation.goBack();
+      return;
+    }
 
-    const unsubscribe = navigation.addListener('beforeRemove', (event) => {
-      if (isExitingRef.current || !product) {
-        return;
-      }
+    isExitingRef.current = true;
+    const { x, y, scale } = startTransformRef.current;
 
-      event.preventDefault();
-      isExitingRef.current = true;
-      const { x, y, scale } = startTransformRef.current;
-
-      Animated.parallel([
-        Animated.timing(imageTranslateX, {
-          toValue: x,
-          duration: 220,
-          useNativeDriver: true,
-        }),
-        Animated.timing(imageTranslateY, {
-          toValue: y,
-          duration: 220,
-          useNativeDriver: true,
-        }),
-        Animated.timing(imageScale, {
-          toValue: scale,
-          duration: 220,
-          useNativeDriver: true,
-        }),
-        Animated.timing(imageOpacity, {
-          toValue: 0.3,
-          duration: 220,
-          useNativeDriver: true,
-        }),
-        Animated.timing(contentOpacity, {
-          toValue: 0,
-          duration: 140,
-          useNativeDriver: true,
-        }),
-      ]).start(() => {
-        navigation.dispatch(event.data.action);
-      });
+    Animated.parallel([
+      Animated.timing(imageTranslateX, {
+        toValue: x,
+        duration: 220,
+        useNativeDriver: true,
+      }),
+      Animated.timing(imageTranslateY, {
+        toValue: y,
+        duration: 220,
+        useNativeDriver: true,
+      }),
+      Animated.timing(imageScale, {
+        toValue: scale,
+        duration: 220,
+        useNativeDriver: true,
+      }),
+      Animated.timing(imageOpacity, {
+        toValue: 0.3,
+        duration: 220,
+        useNativeDriver: true,
+      }),
+      Animated.timing(contentOpacity, {
+        toValue: 0,
+        duration: 140,
+        useNativeDriver: true,
+      }),
+    ]).start(() => {
+      navigation.goBack();
     });
-
-    return unsubscribe;
   }, [
     navigation,
     product,
@@ -183,6 +178,24 @@ export function ProductDetailScreen() {
     imageOpacity,
     contentOpacity,
   ]);
+
+  useLayoutEffect(() => {
+    if (!navigation?.setOptions) return;
+
+    navigation.setOptions({
+      headerLeft: () => (
+        <Pressable
+          onPress={handleBack}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel="Go back"
+          style={styles.backButton}
+        >
+          <Text style={styles.backButtonText}>‹ Back</Text>
+        </Pressable>
+      ),
+    });
+  }, [navigation, handleBack]);
 
   if (!product && isLoading) {
     return (
@@ -355,6 +368,15 @@ const styles = StyleSheet.create({
     fontSize: 15,
     lineHeight: 22,
     color: '#4B5563',
+  },
+  backButton: {
+    paddingVertical: 6,
+    paddingRight: 12,
+  },
+  backButtonText: {
+    fontSize: 17,
+    fontWeight: '600',
+    color: '#0F766E',
   },
   buttonContainer: {
     marginTop: 16,

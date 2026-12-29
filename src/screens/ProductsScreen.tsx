@@ -89,15 +89,31 @@ export function ProductsScreen() {
   return (
     <View style={styles.container}>
       <View style={styles.searchContainer}>
-        <TextInput
-          value={searchQuery}
-          onChangeText={setSearchQuery}
-          placeholder="Search products..."
-          placeholderTextColor="#9CA3AF"
-          accessibilityLabel="Search products"
-          clearButtonMode="while-editing"
-          style={styles.searchInput}
-        />
+        <View style={styles.searchBox}>
+          <TextInput
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+            placeholder="Search products..."
+            placeholderTextColor="#9CA3AF"
+            accessibilityLabel="Search products"
+            style={styles.searchInput}
+          />
+          {searchQuery.length > 0 && (
+            <Pressable
+              testID="search-clear-button"
+              onPress={() => setSearchQuery('')}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="Clear search"
+              style={({ pressed }) => [
+                styles.searchClearButton,
+                pressed && styles.pressed,
+              ]}
+            >
+              <Text style={styles.searchClearText}>✕</Text>
+            </Pressable>
+          )}
+        </View>
       </View>
 
       {categories.length > 1 && (
@@ -222,15 +238,35 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     paddingBottom: 10,
   },
-  searchInput: {
+  searchBox: {
     height: 44,
+    flexDirection: 'row',
+    alignItems: 'center',
     backgroundColor: '#FFFFFF',
     borderRadius: 10,
-    paddingHorizontal: 14,
-    fontSize: 15,
-    color: '#111827',
+    paddingLeft: 14,
+    paddingRight: 8,
     borderWidth: 1,
     borderColor: '#E5E7EB',
+  },
+  searchInput: {
+    flex: 1,
+    height: '100%',
+    fontSize: 15,
+    color: '#111827',
+  },
+  searchClearButton: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#E5E7EB',
+  },
+  searchClearText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#374151',
   },
   refreshBanner: {
     flexDirection: 'row',

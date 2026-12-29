@@ -120,6 +120,11 @@ describe('ProductsScreen', () => {
     fireEvent.changeText(getByPlaceholderText('Search products...'), 'shirt');
     expect(getByText('Classic Cotton Shirt')).toBeTruthy();
     expect(queryByText('Wireless Headphones')).toBeNull();
+
+    // Clear search box using clear button
+    fireEvent.press(getByRole('button', { name: 'Clear search' }));
+    expect(getByText('Wireless Headphones')).toBeTruthy();
+    expect(getByText('Classic Cotton Shirt')).toBeTruthy();
   });
 
   it('navigates to ProductDetail when a product is tapped', async () => {

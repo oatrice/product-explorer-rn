@@ -26,6 +26,10 @@ jest.mock('@react-navigation/native', () => {
   return {
     ...actual,
     useRoute: () => ({ params: { productId: 7 } }),
+    useNavigation: () => ({
+      addListener: jest.fn(() => jest.fn()),
+      dispatch: jest.fn(),
+    }),
   };
 });
 

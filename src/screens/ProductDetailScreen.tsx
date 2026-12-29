@@ -1,7 +1,8 @@
-import React, { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
+import React, { useCallback, useLayoutEffect, useRef } from 'react';
 import {
   ActivityIndicator,
   Animated,
+  Easing,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -31,69 +32,78 @@ export function ProductDetailScreen() {
     getProductById(productId) ?? favorites.find((item) => item.id === productId);
 
   const targetImageRef = useRef<View>(null);
+  const hasAnimatedInRef = useRef(false);
   const startTransformRef = useRef({
     x: -width * 0.32,
     y: -60,
     scale: 0.28,
   });
 
-  const imageTranslateX = useRef(new Animated.Value(-width * 0.32)).current;
-  const imageTranslateY = useRef(new Animated.Value(-60)).current;
-  const imageScale = useRef(new Animated.Value(0.28)).current;
-  const imageOpacity = useRef(new Animated.Value(0.85)).current;
+  const imageTranslateX = useRef(new Animated.Value(0)).current;
+  const imageTranslateY = useRef(new Animated.Value(0)).current;
+  const imageScale = useRef(new Animated.Value(1)).current;
+  const imageOpacity = useRef(new Animated.Value(sourceRect ? 0 : 1)).current;
   const contentTranslateY = useRef(new Animated.Value(20)).current;
   const contentOpacity = useRef(new Animated.Value(0)).current;
   const isExitingRef = useRef(false);
 
-  useEffect(() => {
-    if (!product) return;
-    isExitingRef.current = false;
-
-    const runEnterAnimation = (x: number, y: number, scale: number) => {
+  const runEnterAnimation = useCallback(
+    (x: number, y: number, scale: number) => {
       startTransformRef.current = { x, y, scale };
       imageTranslateX.setValue(x);
       imageTranslateY.setValue(y);
       imageScale.setValue(scale);
-      imageOpacity.setValue(0.9);
-      contentTranslateY.setValue(20);
+      imageOpacity.setValue(1);
+      contentTranslateY.setValue(24);
       contentOpacity.setValue(0);
 
       Animated.parallel([
-        Animated.spring(imageTranslateX, {
+        Animated.timing(imageTranslateX, {
           toValue: 0,
-          friction: 7,
-          tension: 65,
+          duration: 340,
+          easing: Easing.out(Easing.cubic),
           useNativeDriver: true,
         }),
-        Animated.spring(imageTranslateY, {
+        Animated.timing(imageTranslateY, {
           toValue: 0,
-          friction: 7,
-          tension: 65,
+          duration: 340,
+          easing: Easing.out(Easing.cubic),
           useNativeDriver: true,
         }),
-        Animated.spring(imageScale, {
+        Animated.timing(imageScale, {
           toValue: 1,
-          friction: 7,
-          tension: 65,
-          useNativeDriver: true,
-        }),
-        Animated.timing(imageOpacity, {
-          toValue: 1,
-          duration: 180,
+          duration: 340,
+          easing: Easing.out(Easing.cubic),
           useNativeDriver: true,
         }),
         Animated.timing(contentTranslateY, {
           toValue: 0,
-          duration: 280,
+          duration: 300,
+          delay: 60,
+          easing: Easing.out(Easing.cubic),
           useNativeDriver: true,
         }),
         Animated.timing(contentOpacity, {
           toValue: 1,
-          duration: 260,
+          duration: 280,
+          delay: 60,
           useNativeDriver: true,
         }),
       ]).start();
-    };
+    },
+    [
+      imageTranslateX,
+      imageTranslateY,
+      imageScale,
+      imageOpacity,
+      contentTranslateY,
+      contentOpacity,
+    ]
+  );
+
+  const handleTargetImageLayout = useCallback(() => {
+    if (hasAnimatedInRef.current || !product) return;
+    hasAnimatedInRef.current = true;
 
     const targetNode = targetImageRef.current;
     if (
@@ -101,35 +111,25 @@ export function ProductDetailScreen() {
       targetNode &&
       typeof targetNode.measureInWindow === 'function'
     ) {
-      requestAnimationFrame(() => {
-        targetNode.measureInWindow((tx, ty, tw, th) => {
-          if (tw > 0 && th > 0) {
-            const dx =
-              sourceRect.x + sourceRect.width / 2 - (tx + tw / 2);
-            const dy =
-              sourceRect.y + sourceRect.height / 2 - (ty + th / 2);
-            const scale = Math.max(0.15, Math.min(1, sourceRect.height / th));
-            runEnterAnimation(dx, dy, scale);
-          } else {
-            runEnterAnimation(-width * 0.32, -60, 0.28);
-          }
-        });
+      targetNode.measureInWindow((tx, ty, tw, th) => {
+        if (tw > 0 && th > 0) {
+          const targetCenterX = tx + tw / 2;
+          const targetCenterY = ty + th / 2;
+          const sourceCenterX = sourceRect.x + sourceRect.width / 2;
+          const sourceCenterY = sourceRect.y + sourceRect.height / 2;
+          const dx = sourceCenterX - targetCenterX;
+          const dy = sourceCenterY - targetCenterY;
+          const scale = Math.max(0.15, Math.min(1, sourceRect.height / th));
+          runEnterAnimation(dx, dy, scale);
+        } else {
+          runEnterAnimation(-width * 0.32, -60, 0.28);
+        }
       });
       return;
     }
 
     runEnterAnimation(-width * 0.32, -60, 0.28);
-  }, [
-    product?.id,
-    sourceRect,
-    width,
-    imageTranslateX,
-    imageTranslateY,
-    imageScale,
-    imageOpacity,
-    contentTranslateY,
-    contentOpacity,
-  ]);
+  }, [product, sourceRect, width, runEnterAnimation]);
 
   const handleBack = useCallback(() => {
     if (isExitingRef.current || !product) {
@@ -143,22 +143,25 @@ export function ProductDetailScreen() {
     Animated.parallel([
       Animated.timing(imageTranslateX, {
         toValue: x,
-        duration: 220,
+        duration: 280,
+        easing: Easing.inOut(Easing.cubic),
         useNativeDriver: true,
       }),
       Animated.timing(imageTranslateY, {
         toValue: y,
-        duration: 220,
+        duration: 280,
+        easing: Easing.inOut(Easing.cubic),
         useNativeDriver: true,
       }),
       Animated.timing(imageScale, {
         toValue: scale,
-        duration: 220,
+        duration: 280,
+        easing: Easing.inOut(Easing.cubic),
         useNativeDriver: true,
       }),
       Animated.timing(imageOpacity, {
-        toValue: 0.3,
-        duration: 220,
+        toValue: 0.4,
+        duration: 260,
         useNativeDriver: true,
       }),
       Animated.timing(contentOpacity, {
@@ -227,6 +230,7 @@ export function ProductDetailScreen() {
         <View
           ref={targetImageRef}
           collapsable={false}
+          onLayout={handleTargetImageLayout}
           style={styles.animatedImageContainer}
         >
           <Animated.View

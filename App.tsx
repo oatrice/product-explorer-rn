@@ -189,6 +189,8 @@ export default function App() {
                 options={{
                   title: 'Product Detail',
                   headerBackTitle: 'Back',
+                  animation: 'fade',
+                  animationDuration: 150,
                 }}
               />
             </Stack.Navigator>

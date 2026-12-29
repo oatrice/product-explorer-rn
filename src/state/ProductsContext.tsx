@@ -30,8 +30,7 @@ export function ProductsProvider({ children }: { children: React.ReactNode }) {
   const [error, setError] = useState<string | null>(null);
   const [refreshError, setRefreshError] = useState<string | null>(null);
   const isMountedRef = useRef(true);
-  const activeLoadIdRef = useRef(0);
-  const activeRefreshIdRef = useRef(0);
+  const activeRequestIdRef = useRef(0);
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -41,44 +40,45 @@ export function ProductsProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const loadProducts = useCallback(async () => {
-    const requestId = ++activeLoadIdRef.current;
+    const requestId = ++activeRequestIdRef.current;
     setIsLoading(true);
+    setIsRefreshing(false);
     setError(null);
     setRefreshError(null);
     try {
       const data = await fetchProducts();
-      if (!isMountedRef.current || requestId !== activeLoadIdRef.current) return;
+      if (!isMountedRef.current || requestId !== activeRequestIdRef.current) return;
       setProducts(data);
     } catch (err) {
-      if (!isMountedRef.current || requestId !== activeLoadIdRef.current) return;
+      if (!isMountedRef.current || requestId !== activeRequestIdRef.current) return;
       const message =
         err instanceof Error ? err.message : 'Unable to load products. Please try again.';
       setError(message);
     } finally {
-      if (isMountedRef.current && requestId === activeLoadIdRef.current) {
+      if (isMountedRef.current && requestId === activeRequestIdRef.current) {
         setIsLoading(false);
       }
     }
   }, []);
 
   const refreshProducts = useCallback(async () => {
-    const requestId = ++activeRefreshIdRef.current;
+    const requestId = ++activeRequestIdRef.current;
     setIsRefreshing(true);
     setRefreshError(null);
     try {
       const data = await fetchProducts();
-      if (!isMountedRef.current || requestId !== activeRefreshIdRef.current) return;
+      if (!isMountedRef.current || requestId !== activeRequestIdRef.current) return;
       setProducts(data);
       setError(null);
     } catch (err) {
-      if (!isMountedRef.current || requestId !== activeRefreshIdRef.current) return;
+      if (!isMountedRef.current || requestId !== activeRequestIdRef.current) return;
       const message =
         err instanceof Error
           ? err.message
           : 'Unable to refresh products. Please try again.';
       setRefreshError(message);
     } finally {
-      if (isMountedRef.current && requestId === activeRefreshIdRef.current) {
+      if (isMountedRef.current && requestId === activeRequestIdRef.current) {
         setIsRefreshing(false);
       }
     }

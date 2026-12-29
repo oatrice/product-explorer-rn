@@ -74,16 +74,17 @@ function HomeTabs() {
     [width]
   );
 
-  const tabWidth = width / 2;
+  const safeWidth = Math.max(width, 1);
+  const tabWidth = safeWidth / 2;
   const pillInitialLeft = tabWidth / 2 - PILL_WIDTH / 2;
   const indicatorTranslateX = useMemo(
     () =>
       scrollX.interpolate({
-        inputRange: [0, width],
+        inputRange: [0, safeWidth],
         outputRange: [0, tabWidth],
         extrapolate: 'clamp',
       }),
-    [scrollX, width, tabWidth]
+    [scrollX, safeWidth, tabWidth]
   );
 
   const activeTabRef = useRef<TabKey>('Products');

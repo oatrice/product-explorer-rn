@@ -21,14 +21,19 @@ const sampleProduct: Product = {
   image: 'https://fakestoreapi.com/img/7.jpg',
 };
 
+const mockGoBack = jest.fn();
+let mockRouteParams: { productId?: number; sourceRect?: { x: number; y: number; width: number; height: number } } = {
+  productId: 7,
+};
+
 jest.mock('@react-navigation/native', () => {
   const actual = jest.requireActual('@react-navigation/native');
   return {
     ...actual,
-    useRoute: () => ({ params: { productId: 7 } }),
+    useRoute: () => ({ params: mockRouteParams }),
     useNavigation: () => ({
       setOptions: jest.fn(),
-      goBack: jest.fn(),
+      goBack: mockGoBack,
     }),
   };
 });
@@ -40,6 +45,7 @@ jest.mock('react-native-safe-area-context', () => ({
 describe('ProductDetailScreen', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockRouteParams = { productId: 7 };
     jest.spyOn(productApi, 'fetchProducts').mockResolvedValue([sampleProduct]);
   });
 
@@ -67,5 +73,23 @@ describe('ProductDetailScreen', () => {
 
     fireEvent.press(favBtn);
     expect(getByText('Add to Favorites')).toBeTruthy();
+  });
+
+  it('renders not found message and navigates back when product is missing', async () => {
+    mockRouteParams = { productId: 999 };
+    const { getByText, getByRole } = render(
+      <FavoritesProvider>
+        <ProductsProvider>
+          <ProductDetailScreen />
+        </ProductsProvider>
+      </FavoritesProvider>
+    );
+
+    await waitFor(() => {
+      expect(getByText('Product not found.')).toBeTruthy();
+    });
+
+    fireEvent.press(getByRole('button', { name: 'Go back' }));
+    expect(mockGoBack).toHaveBeenCalledTimes(1);
   });
 });

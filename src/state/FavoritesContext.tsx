@@ -69,60 +69,45 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  const persistFavorites = useCallback((next: Product[]) => {
+  useEffect(() => {
     if (!shouldPersistRef.current) return;
-    void AsyncStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(next)).catch(() => {
-      // Persistence errors must not crash the app; in-memory state remains authoritative
+    void AsyncStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(favorites)).catch(
+      () => {
+        // Persistence errors must not crash the app; in-memory state remains authoritative
+      }
+    );
+  }, [favorites]);
+
+  const addFavorite = useCallback((product: Product) => {
+    hasUserMutatedRef.current = true;
+    shouldPersistRef.current = true;
+    setFavorites((prev) => {
+      if (prev.some((item) => item.id === product.id)) {
+        return prev;
+      }
+      return [...prev, product];
     });
   }, []);
 
-  const addFavorite = useCallback(
-    (product: Product) => {
-      hasUserMutatedRef.current = true;
-      shouldPersistRef.current = true;
-      setFavorites((prev) => {
-        if (prev.some((item) => item.id === product.id)) {
-          return prev;
-        }
-        const next = [...prev, product];
-        persistFavorites(next);
-        return next;
-      });
-    },
-    [persistFavorites]
-  );
+  const removeFavorite = useCallback((productId: number) => {
+    hasUserMutatedRef.current = true;
+    shouldPersistRef.current = true;
+    setFavorites((prev) => {
+      const next = prev.filter((item) => item.id !== productId);
+      return next.length === prev.length ? prev : next;
+    });
+  }, []);
 
-  const removeFavorite = useCallback(
-    (productId: number) => {
-      hasUserMutatedRef.current = true;
-      shouldPersistRef.current = true;
-      setFavorites((prev) => {
-        const next = prev.filter((item) => item.id !== productId);
-        if (next.length === prev.length) {
-          return prev;
-        }
-        persistFavorites(next);
-        return next;
-      });
-    },
-    [persistFavorites]
-  );
-
-  const toggleFavorite = useCallback(
-    (product: Product) => {
-      hasUserMutatedRef.current = true;
-      shouldPersistRef.current = true;
-      setFavorites((prev) => {
-        const exists = prev.some((item) => item.id === product.id);
-        const next = exists
-          ? prev.filter((item) => item.id !== product.id)
-          : [...prev, product];
-        persistFavorites(next);
-        return next;
-      });
-    },
-    [persistFavorites]
-  );
+  const toggleFavorite = useCallback((product: Product) => {
+    hasUserMutatedRef.current = true;
+    shouldPersistRef.current = true;
+    setFavorites((prev) => {
+      const exists = prev.some((item) => item.id === product.id);
+      return exists
+        ? prev.filter((item) => item.id !== product.id)
+        : [...prev, product];
+    });
+  }, []);
 
   const isFavorite = useCallback(
     (productId: number) => favorites.some((item) => item.id === productId),

@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import {
   Pressable,
   StyleSheet,
@@ -25,12 +25,26 @@ export function ProductCard({
   onToggleFavorite,
 }: ProductCardProps) {
   const imageContainerRef = useRef<View>(null);
+  const fallbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (fallbackTimerRef.current !== null) {
+        clearTimeout(fallbackTimerRef.current);
+        fallbackTimerRef.current = null;
+      }
+    };
+  }, []);
 
   const handlePress = () => {
     const node = imageContainerRef.current;
     if (node && typeof node.measureInWindow === 'function') {
       let didNavigate = false;
-      const fallbackTimer = setTimeout(() => {
+      if (fallbackTimerRef.current !== null) {
+        clearTimeout(fallbackTimerRef.current);
+      }
+      fallbackTimerRef.current = setTimeout(() => {
+        fallbackTimerRef.current = null;
         if (!didNavigate) {
           didNavigate = true;
           onPress(undefined);
@@ -40,7 +54,10 @@ export function ProductCard({
       node.measureInWindow((x, y, width, height) => {
         if (didNavigate) return;
         didNavigate = true;
-        clearTimeout(fallbackTimer);
+        if (fallbackTimerRef.current !== null) {
+          clearTimeout(fallbackTimerRef.current);
+          fallbackTimerRef.current = null;
+        }
         if (width > 0 && height > 0) {
           onPress({ x, y, width, height });
         } else {

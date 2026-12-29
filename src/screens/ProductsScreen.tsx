@@ -38,8 +38,10 @@ export function ProductsScreen() {
   const [selectedCategory, setSelectedCategory] = useState(ALL_CATEGORY);
 
   const categories = useMemo(() => {
-    const unique = Array.from(new Set(products.map((item) => item.category)));
-    return [ALL_CATEGORY, ...unique];
+    const valid = products
+      .map((item) => item.category)
+      .filter((category): category is string => typeof category === 'string' && category.length > 0);
+    return [ALL_CATEGORY, ...Array.from(new Set(valid))];
   }, [products]);
 
   const filteredProducts = useMemo(() => {

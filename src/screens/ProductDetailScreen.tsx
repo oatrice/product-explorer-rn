@@ -1,7 +1,8 @@
-import React, { useCallback, useRef } from 'react';
+import React, { useCallback, useEffect, useRef } from 'react';
 import {
   ActivityIndicator,
   Animated,
+  BackHandler,
   Easing,
   Pressable,
   ScrollView,
@@ -20,6 +21,23 @@ import { useProducts } from '../state/ProductsContext';
 import { RootStackParamList } from '../types/navigation';
 
 type DetailRouteProp = RouteProp<RootStackParamList, 'ProductDetail'>;
+
+function DetailHeader({ onBack }: { onBack: () => void }) {
+  return (
+    <View style={styles.header}>
+      <Pressable
+        onPress={onBack}
+        hitSlop={8}
+        accessibilityRole="button"
+        accessibilityLabel="Go back"
+        style={styles.backButton}
+      >
+        <Text style={styles.backButtonText}>‹ Back</Text>
+      </Pressable>
+      <Text style={styles.headerTitle}>Product Detail</Text>
+    </View>
+  );
+}
 
 export function ProductDetailScreen() {
   const route = useRoute<DetailRouteProp>();
@@ -186,21 +204,18 @@ export function ProductDetailScreen() {
     contentOpacity,
   ]);
 
+  useEffect(() => {
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      handleBack();
+      return true;
+    });
+    return () => subscription.remove();
+  }, [handleBack]);
+
   if (!product && isLoading) {
     return (
       <View style={[styles.root, { paddingTop: insets.top }]}>
-        <View style={styles.header}>
-          <Pressable
-            onPress={() => navigation.goBack()}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel="Go back"
-            style={styles.backButton}
-          >
-            <Text style={styles.backButtonText}>‹ Back</Text>
-          </Pressable>
-          <Text style={styles.headerTitle}>Product Detail</Text>
-        </View>
+        <DetailHeader onBack={() => navigation.goBack()} />
         <View style={styles.centered}>
           <ActivityIndicator size="large" color="#0F766E" />
         </View>
@@ -211,18 +226,7 @@ export function ProductDetailScreen() {
   if (!product) {
     return (
       <View style={[styles.root, { paddingTop: insets.top }]}>
-        <View style={styles.header}>
-          <Pressable
-            onPress={() => navigation.goBack()}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel="Go back"
-            style={styles.backButton}
-          >
-            <Text style={styles.backButtonText}>‹ Back</Text>
-          </Pressable>
-          <Text style={styles.headerTitle}>Product Detail</Text>
-        </View>
+        <DetailHeader onBack={() => navigation.goBack()} />
         <View style={styles.centered}>
           <Text style={styles.notFoundTitle}>Product not found.</Text>
           <Text style={styles.notFoundSubtitle}>
@@ -237,18 +241,7 @@ export function ProductDetailScreen() {
 
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
-      <View style={styles.header}>
-        <Pressable
-          onPress={handleBack}
-          hitSlop={8}
-          accessibilityRole="button"
-          accessibilityLabel="Go back"
-          style={styles.backButton}
-        >
-          <Text style={styles.backButtonText}>‹ Back</Text>
-        </Pressable>
-        <Text style={styles.headerTitle}>Product Detail</Text>
-      </View>
+      <DetailHeader onBack={handleBack} />
 
       <ScrollView
         style={styles.container}

@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import {
   ActivityIndicator,
+  Animated,
   ScrollView,
   StyleSheet,
   Text,
@@ -24,6 +25,43 @@ export function ProductDetailScreen() {
 
   const product =
     getProductById(productId) ?? favorites.find((item) => item.id === productId);
+
+  const imageScale = useRef(new Animated.Value(0.86)).current;
+  const imageOpacity = useRef(new Animated.Value(0.4)).current;
+  const contentTranslateY = useRef(new Animated.Value(18)).current;
+  const contentOpacity = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    if (!product) return;
+    imageScale.setValue(0.86);
+    imageOpacity.setValue(0.4);
+    contentTranslateY.setValue(18);
+    contentOpacity.setValue(0);
+
+    Animated.parallel([
+      Animated.spring(imageScale, {
+        toValue: 1,
+        friction: 7,
+        tension: 75,
+        useNativeDriver: true,
+      }),
+      Animated.timing(imageOpacity, {
+        toValue: 1,
+        duration: 240,
+        useNativeDriver: true,
+      }),
+      Animated.timing(contentTranslateY, {
+        toValue: 0,
+        duration: 280,
+        useNativeDriver: true,
+      }),
+      Animated.timing(contentOpacity, {
+        toValue: 1,
+        duration: 280,
+        useNativeDriver: true,
+      }),
+    ]).start();
+  }, [product?.id, imageScale, imageOpacity, contentTranslateY, contentOpacity]);
 
   if (!product && isLoading) {
     return (
@@ -52,14 +90,32 @@ export function ProductDetailScreen() {
       contentContainerStyle={styles.content}
     >
       <View style={styles.imageWrapper}>
-        <ProductImage
-          uri={product.image}
-          title={product.title}
-          style={styles.image}
-        />
+        <Animated.View
+          style={[
+            styles.animatedImageContainer,
+            {
+              opacity: imageOpacity,
+              transform: [{ scale: imageScale }],
+            },
+          ]}
+        >
+          <ProductImage
+            uri={product.image}
+            title={product.title}
+            style={styles.image}
+          />
+        </Animated.View>
       </View>
 
-      <View style={styles.details}>
+      <Animated.View
+        style={[
+          styles.details,
+          {
+            opacity: contentOpacity,
+            transform: [{ translateY: contentTranslateY }],
+          },
+        ]}
+      >
         <View style={styles.badge}>
           <Text style={styles.badgeText}>{product.category}</Text>
         </View>
@@ -82,7 +138,7 @@ export function ProductDetailScreen() {
             productTitle={product.title}
           />
         </View>
-      </View>
+      </Animated.View>
     </ScrollView>
   );
 }
@@ -120,6 +176,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderBottomWidth: 1,
     borderBottomColor: '#E5E7EB',
+  },
+  animatedImageContainer: {
+    width: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   image: {
     width: '100%',

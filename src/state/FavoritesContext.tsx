@@ -39,6 +39,7 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
   const [favorites, setFavorites] = useState<Product[]>([]);
   const [isHydrated, setIsHydrated] = useState(false);
   const shouldPersistRef = useRef(false);
+  const hasUserMutatedRef = useRef(false);
 
   useEffect(() => {
     let isMounted = true;
@@ -48,7 +49,7 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
         const stored = await AsyncStorage.getItem(FAVORITES_STORAGE_KEY);
         if (!isMounted || !stored) return;
         const parsed: unknown = JSON.parse(stored);
-        if (Array.isArray(parsed)) {
+        if (Array.isArray(parsed) && !hasUserMutatedRef.current) {
           setFavorites(deduplicateProducts(parsed as Product[]));
         }
       } catch {
@@ -77,6 +78,7 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
 
   const addFavorite = useCallback(
     (product: Product) => {
+      hasUserMutatedRef.current = true;
       shouldPersistRef.current = true;
       setFavorites((prev) => {
         if (prev.some((item) => item.id === product.id)) {
@@ -92,6 +94,7 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
 
   const removeFavorite = useCallback(
     (productId: number) => {
+      hasUserMutatedRef.current = true;
       shouldPersistRef.current = true;
       setFavorites((prev) => {
         const next = prev.filter((item) => item.id !== productId);
@@ -107,6 +110,7 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
 
   const toggleFavorite = useCallback(
     (product: Product) => {
+      hasUserMutatedRef.current = true;
       shouldPersistRef.current = true;
       setFavorites((prev) => {
         const exists = prev.some((item) => item.id === product.id);

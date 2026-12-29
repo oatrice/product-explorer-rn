@@ -22,6 +22,7 @@ export function CategoryFilterBar({
     <View style={styles.wrapper}>
       <ScrollView
         horizontal
+        nestedScrollEnabled={true}
         showsHorizontalScrollIndicator={false}
         style={styles.scrollView}
         contentContainerStyle={styles.container}

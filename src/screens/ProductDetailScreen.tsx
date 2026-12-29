@@ -26,12 +26,14 @@ export function ProductDetailScreen() {
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const { productId, sourceRect } = route.params;
+  const productId = route.params?.productId;
+  const sourceRect = route.params?.sourceRect;
   const { getProductById, isLoading } = useProducts();
   const { isFavorite, toggleFavorite, favorites } = useFavorites();
 
   const product =
-    getProductById(productId) ?? favorites.find((item) => item.id === productId);
+    (typeof productId === 'number' ? getProductById(productId) : undefined) ??
+    favorites.find((item) => item.id === productId);
 
   const targetImageRef = useRef<View>(null);
   const hasAnimatedInRef = useRef(false);

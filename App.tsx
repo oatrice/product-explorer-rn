@@ -1,4 +1,4 @@
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import {
@@ -76,11 +76,25 @@ function HomeTabs() {
 
   const tabWidth = width / 2;
   const pillInitialLeft = tabWidth / 2 - PILL_WIDTH / 2;
-  const indicatorTranslateX = scrollX.interpolate({
-    inputRange: [0, width],
-    outputRange: [0, tabWidth],
-    extrapolate: 'clamp',
-  });
+  const indicatorTranslateX = useMemo(
+    () =>
+      scrollX.interpolate({
+        inputRange: [0, width],
+        outputRange: [0, tabWidth],
+        extrapolate: 'clamp',
+      }),
+    [scrollX, width, tabWidth]
+  );
+
+  const activeTabRef = useRef<TabKey>('Products');
+  useEffect(() => {
+    activeTabRef.current = activeTab;
+  }, [activeTab]);
+
+  useEffect(() => {
+    const index = activeTabRef.current === 'Products' ? 0 : 1;
+    pagerRef.current?.scrollTo({ x: index * width, animated: false });
+  }, [width]);
 
   const isProductsActive = activeTab === 'Products';
   const isFavoritesActive = activeTab === 'Favorites';

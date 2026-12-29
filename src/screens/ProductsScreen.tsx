@@ -45,12 +45,14 @@ export function ProductsScreen() {
   const filteredProducts = useMemo(() => {
     const normalizedQuery = searchQuery.trim().toLowerCase();
     return products.filter((item) => {
+      const title = typeof item.title === 'string' ? item.title.toLowerCase() : '';
+      const category = typeof item.category === 'string' ? item.category.toLowerCase() : '';
       const matchesCategory =
         selectedCategory === ALL_CATEGORY || item.category === selectedCategory;
       const matchesQuery =
         normalizedQuery.length === 0 ||
-        item.title.toLowerCase().includes(normalizedQuery) ||
-        item.category.toLowerCase().includes(normalizedQuery);
+        title.includes(normalizedQuery) ||
+        category.includes(normalizedQuery);
       return matchesCategory && matchesQuery;
     });
   }, [products, searchQuery, selectedCategory]);

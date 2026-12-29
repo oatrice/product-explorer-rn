@@ -4,6 +4,7 @@ import React, {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 import { fetchProducts } from '../services/productApi';
@@ -28,38 +29,58 @@ export function ProductsProvider({ children }: { children: React.ReactNode }) {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [refreshError, setRefreshError] = useState<string | null>(null);
+  const isMountedRef = useRef(true);
+  const activeLoadIdRef = useRef(0);
+  const activeRefreshIdRef = useRef(0);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
 
   const loadProducts = useCallback(async () => {
+    const requestId = ++activeLoadIdRef.current;
     setIsLoading(true);
     setError(null);
     setRefreshError(null);
     try {
       const data = await fetchProducts();
+      if (!isMountedRef.current || requestId !== activeLoadIdRef.current) return;
       setProducts(data);
     } catch (err) {
+      if (!isMountedRef.current || requestId !== activeLoadIdRef.current) return;
       const message =
         err instanceof Error ? err.message : 'Unable to load products. Please try again.';
       setError(message);
     } finally {
-      setIsLoading(false);
+      if (isMountedRef.current && requestId === activeLoadIdRef.current) {
+        setIsLoading(false);
+      }
     }
   }, []);
 
   const refreshProducts = useCallback(async () => {
+    const requestId = ++activeRefreshIdRef.current;
     setIsRefreshing(true);
     setRefreshError(null);
     try {
       const data = await fetchProducts();
+      if (!isMountedRef.current || requestId !== activeRefreshIdRef.current) return;
       setProducts(data);
       setError(null);
     } catch (err) {
+      if (!isMountedRef.current || requestId !== activeRefreshIdRef.current) return;
       const message =
         err instanceof Error
           ? err.message
           : 'Unable to refresh products. Please try again.';
       setRefreshError(message);
     } finally {
-      setIsRefreshing(false);
+      if (isMountedRef.current && requestId === activeRefreshIdRef.current) {
+        setIsRefreshing(false);
+      }
     }
   }, []);
 

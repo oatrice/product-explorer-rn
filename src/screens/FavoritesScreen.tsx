@@ -8,17 +8,21 @@ import {
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { ProductCard } from '../components/ProductCard';
+import { TabSwipeContainer } from '../components/TabSwipeContainer';
 import { useFavorites } from '../state/FavoritesContext';
-import { RootStackParamList } from '../types/navigation';
+import { HomeTabParamList, RootStackParamList } from '../types/navigation';
 
-type FavoritesNavProp = NativeStackNavigationProp<RootStackParamList>;
+type FavoritesNavProp = NativeStackNavigationProp<RootStackParamList> & {
+  navigate: (screen: keyof HomeTabParamList) => void;
+};
 
 export function FavoritesScreen() {
   const navigation = useNavigation<FavoritesNavProp>();
   const { favorites, isFavorite, toggleFavorite } = useFavorites();
 
   return (
-    <View style={styles.container}>
+    <TabSwipeContainer onSwipeRight={() => navigation.navigate('Products')}>
+      <View style={styles.container}>
       <FlatList
         data={favorites}
         keyExtractor={(item) => String(item.id)}
@@ -45,7 +49,8 @@ export function FavoritesScreen() {
           </View>
         }
       />
-    </View>
+      </View>
+    </TabSwipeContainer>
   );
 }
 

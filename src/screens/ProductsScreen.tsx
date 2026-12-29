@@ -13,11 +13,14 @@ import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { CategoryFilterBar } from '../components/CategoryFilterBar';
 import { ProductCard } from '../components/ProductCard';
+import { TabSwipeContainer } from '../components/TabSwipeContainer';
 import { useFavorites } from '../state/FavoritesContext';
 import { useProducts } from '../state/ProductsContext';
-import { RootStackParamList } from '../types/navigation';
+import { HomeTabParamList, RootStackParamList } from '../types/navigation';
 
-type ProductsNavProp = NativeStackNavigationProp<RootStackParamList>;
+type ProductsNavProp = NativeStackNavigationProp<RootStackParamList> & {
+  navigate: (screen: keyof HomeTabParamList) => void;
+};
 
 const ALL_CATEGORY = 'All';
 
@@ -87,7 +90,8 @@ export function ProductsScreen() {
   }
 
   return (
-    <View style={styles.container}>
+    <TabSwipeContainer onSwipeLeft={() => navigation.navigate('Favorites')}>
+      <View style={styles.container}>
       <View style={styles.searchContainer}>
         <View style={styles.searchBox}>
           <TextInput
@@ -184,7 +188,8 @@ export function ProductsScreen() {
           </View>
         }
       />
-    </View>
+      </View>
+    </TabSwipeContainer>
   );
 }
 

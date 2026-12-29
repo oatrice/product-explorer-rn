@@ -1,4 +1,4 @@
-import React, { useCallback, useLayoutEffect, useRef } from 'react';
+import React, { useCallback, useRef } from 'react';
 import {
   ActivityIndicator,
   Animated,
@@ -11,6 +11,7 @@ import {
   View,
 } from 'react-native';
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FavoriteButton } from '../components/FavoriteButton';
 import { ProductImage } from '../components/ProductImage';
 import { formatPrice } from '../services/productApi';
@@ -23,6 +24,7 @@ type DetailRouteProp = RouteProp<RootStackParamList, 'ProductDetail'>;
 export function ProductDetailScreen() {
   const route = useRoute<DetailRouteProp>();
   const navigation = useNavigation();
+  const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const { productId, sourceRect } = route.params;
   const { getProductById, isLoading } = useProducts();
@@ -182,11 +184,58 @@ export function ProductDetailScreen() {
     contentOpacity,
   ]);
 
-  useLayoutEffect(() => {
-    if (!navigation?.setOptions) return;
+  if (!product && isLoading) {
+    return (
+      <View style={[styles.root, { paddingTop: insets.top }]}>
+        <View style={styles.header}>
+          <Pressable
+            onPress={() => navigation.goBack()}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel="Go back"
+            style={styles.backButton}
+          >
+            <Text style={styles.backButtonText}>‹ Back</Text>
+          </Pressable>
+          <Text style={styles.headerTitle}>Product Detail</Text>
+        </View>
+        <View style={styles.centered}>
+          <ActivityIndicator size="large" color="#0F766E" />
+        </View>
+      </View>
+    );
+  }
 
-    navigation.setOptions({
-      headerLeft: () => (
+  if (!product) {
+    return (
+      <View style={[styles.root, { paddingTop: insets.top }]}>
+        <View style={styles.header}>
+          <Pressable
+            onPress={() => navigation.goBack()}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel="Go back"
+            style={styles.backButton}
+          >
+            <Text style={styles.backButtonText}>‹ Back</Text>
+          </Pressable>
+          <Text style={styles.headerTitle}>Product Detail</Text>
+        </View>
+        <View style={styles.centered}>
+          <Text style={styles.notFoundTitle}>Product not found.</Text>
+          <Text style={styles.notFoundSubtitle}>
+            Please return to the product list and try again.
+          </Text>
+        </View>
+      </View>
+    );
+  }
+
+  const favorite = isFavorite(product.id);
+
+  return (
+    <View style={[styles.root, { paddingTop: insets.top }]}>
+      <View style={styles.header}>
         <Pressable
           onPress={handleBack}
           hitSlop={8}
@@ -196,36 +245,13 @@ export function ProductDetailScreen() {
         >
           <Text style={styles.backButtonText}>‹ Back</Text>
         </Pressable>
-      ),
-    });
-  }, [navigation, handleBack]);
-
-  if (!product && isLoading) {
-    return (
-      <View style={styles.centered}>
-        <ActivityIndicator size="large" color="#0F766E" />
+        <Text style={styles.headerTitle}>Product Detail</Text>
       </View>
-    );
-  }
 
-  if (!product) {
-    return (
-      <View style={styles.centered}>
-        <Text style={styles.notFoundTitle}>Product not found.</Text>
-        <Text style={styles.notFoundSubtitle}>
-          Please return to the product list and try again.
-        </Text>
-      </View>
-    );
-  }
-
-  const favorite = isFavorite(product.id);
-
-  return (
-    <ScrollView
-      style={styles.container}
-      contentContainerStyle={styles.content}
-    >
+      <ScrollView
+        style={styles.container}
+        contentContainerStyle={styles.content}
+      >
       <View style={styles.imageWrapper}>
         <View
           ref={targetImageRef}
@@ -287,11 +313,31 @@ export function ProductDetailScreen() {
           />
         </View>
       </Animated.View>
-    </ScrollView>
+      </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+    backgroundColor: '#FFFFFF',
+  },
+  header: {
+    height: 52,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    backgroundColor: '#FFFFFF',
+    borderBottomWidth: 1,
+    borderBottomColor: '#E5E7EB',
+    gap: 8,
+  },
+  headerTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#111827',
+  },
   container: {
     flex: 1,
     backgroundColor: '#FFFFFF',
@@ -324,6 +370,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderBottomWidth: 1,
     borderBottomColor: '#E5E7EB',
+    zIndex: 10,
   },
   animatedImageContainer: {
     width: '100%',

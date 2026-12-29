@@ -187,10 +187,9 @@ export default function App() {
                 name="ProductDetail"
                 component={ProductDetailScreen}
                 options={{
-                  title: 'Product Detail',
-                  headerBackTitle: 'Back',
+                  headerShown: false,
                   animation: 'fade',
-                  animationDuration: 150,
+                  animationDuration: 140,
                 }}
               />
             </Stack.Navigator>

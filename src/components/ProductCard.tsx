@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import {
   Pressable,
   StyleSheet,
@@ -6,6 +6,7 @@ import {
   View,
 } from 'react-native';
 import { formatPrice } from '../services/productApi';
+import { ImageRect } from '../types/navigation';
 import { Product } from '../types/product';
 import { FavoriteButton } from './FavoriteButton';
 import { ProductImage } from './ProductImage';
@@ -13,7 +14,7 @@ import { ProductImage } from './ProductImage';
 interface ProductCardProps {
   product: Product;
   isFavorite: boolean;
-  onPress: () => void;
+  onPress: (sourceRect?: ImageRect) => void;
   onToggleFavorite: () => void;
 }
 
@@ -23,18 +24,48 @@ export function ProductCard({
   onPress,
   onToggleFavorite,
 }: ProductCardProps) {
+  const imageContainerRef = useRef<View>(null);
+
+  const handlePress = () => {
+    const node = imageContainerRef.current;
+    if (node && typeof node.measureInWindow === 'function') {
+      let didNavigate = false;
+      const fallbackTimer = setTimeout(() => {
+        if (!didNavigate) {
+          didNavigate = true;
+          onPress(undefined);
+        }
+      }, 32);
+
+      node.measureInWindow((x, y, width, height) => {
+        if (didNavigate) return;
+        didNavigate = true;
+        clearTimeout(fallbackTimer);
+        if (width > 0 && height > 0) {
+          onPress({ x, y, width, height });
+        } else {
+          onPress(undefined);
+        }
+      });
+      return;
+    }
+    onPress(undefined);
+  };
+
   return (
     <Pressable
-      onPress={onPress}
+      onPress={handlePress}
       accessibilityRole="button"
       accessibilityLabel={`${product.title}, ${formatPrice(product.price)}`}
       style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
     >
-      <ProductImage
-        uri={product.image}
-        title={product.title}
-        style={styles.image}
-      />
+      <View ref={imageContainerRef} collapsable={false}>
+        <ProductImage
+          uri={product.image}
+          title={product.title}
+          style={styles.image}
+        />
+      </View>
       <View style={styles.content}>
         <Text style={styles.category} numberOfLines={1}>
           {product.category}

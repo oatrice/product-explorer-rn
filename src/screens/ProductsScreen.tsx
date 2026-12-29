@@ -156,8 +156,11 @@ export function ProductsScreen() {
           <ProductCard
             product={item}
             isFavorite={isFavorite(item.id)}
-            onPress={() =>
-              navigation.navigate('ProductDetail', { productId: item.id })
+            onPress={(sourceRect) =>
+              navigation.navigate('ProductDetail', {
+                productId: item.id,
+                sourceRect,
+              })
             }
             onToggleFavorite={() => toggleFavorite(item)}
           />

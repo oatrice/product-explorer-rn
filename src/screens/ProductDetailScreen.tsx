@@ -22,20 +22,23 @@ export function ProductDetailScreen() {
   const route = useRoute<DetailRouteProp>();
   const navigation = useNavigation();
   const { width } = useWindowDimensions();
-  const { productId } = route.params;
+  const { productId, sourceRect } = route.params;
   const { getProductById, isLoading } = useProducts();
   const { isFavorite, toggleFavorite, favorites } = useFavorites();
 
   const product =
     getProductById(productId) ?? favorites.find((item) => item.id === productId);
 
-  const startOffsetX = -width * 0.32;
-  const startOffsetY = -60;
-  const startScale = 0.28;
+  const targetImageRef = useRef<View>(null);
+  const startTransformRef = useRef({
+    x: -width * 0.32,
+    y: -60,
+    scale: 0.28,
+  });
 
-  const imageTranslateX = useRef(new Animated.Value(startOffsetX)).current;
-  const imageTranslateY = useRef(new Animated.Value(startOffsetY)).current;
-  const imageScale = useRef(new Animated.Value(startScale)).current;
+  const imageTranslateX = useRef(new Animated.Value(-width * 0.32)).current;
+  const imageTranslateY = useRef(new Animated.Value(-60)).current;
+  const imageScale = useRef(new Animated.Value(0.28)).current;
   const imageOpacity = useRef(new Animated.Value(0.85)).current;
   const contentTranslateY = useRef(new Animated.Value(20)).current;
   const contentOpacity = useRef(new Animated.Value(0)).current;
@@ -44,52 +47,81 @@ export function ProductDetailScreen() {
   useEffect(() => {
     if (!product) return;
     isExitingRef.current = false;
-    imageTranslateX.setValue(startOffsetX);
-    imageTranslateY.setValue(startOffsetY);
-    imageScale.setValue(startScale);
-    imageOpacity.setValue(0.85);
-    contentTranslateY.setValue(20);
-    contentOpacity.setValue(0);
 
-    Animated.parallel([
-      Animated.spring(imageTranslateX, {
-        toValue: 0,
-        friction: 7,
-        tension: 65,
-        useNativeDriver: true,
-      }),
-      Animated.spring(imageTranslateY, {
-        toValue: 0,
-        friction: 7,
-        tension: 65,
-        useNativeDriver: true,
-      }),
-      Animated.spring(imageScale, {
-        toValue: 1,
-        friction: 7,
-        tension: 65,
-        useNativeDriver: true,
-      }),
-      Animated.timing(imageOpacity, {
-        toValue: 1,
-        duration: 200,
-        useNativeDriver: true,
-      }),
-      Animated.timing(contentTranslateY, {
-        toValue: 0,
-        duration: 280,
-        useNativeDriver: true,
-      }),
-      Animated.timing(contentOpacity, {
-        toValue: 1,
-        duration: 260,
-        useNativeDriver: true,
-      }),
-    ]).start();
+    const runEnterAnimation = (x: number, y: number, scale: number) => {
+      startTransformRef.current = { x, y, scale };
+      imageTranslateX.setValue(x);
+      imageTranslateY.setValue(y);
+      imageScale.setValue(scale);
+      imageOpacity.setValue(0.9);
+      contentTranslateY.setValue(20);
+      contentOpacity.setValue(0);
+
+      Animated.parallel([
+        Animated.spring(imageTranslateX, {
+          toValue: 0,
+          friction: 7,
+          tension: 65,
+          useNativeDriver: true,
+        }),
+        Animated.spring(imageTranslateY, {
+          toValue: 0,
+          friction: 7,
+          tension: 65,
+          useNativeDriver: true,
+        }),
+        Animated.spring(imageScale, {
+          toValue: 1,
+          friction: 7,
+          tension: 65,
+          useNativeDriver: true,
+        }),
+        Animated.timing(imageOpacity, {
+          toValue: 1,
+          duration: 180,
+          useNativeDriver: true,
+        }),
+        Animated.timing(contentTranslateY, {
+          toValue: 0,
+          duration: 280,
+          useNativeDriver: true,
+        }),
+        Animated.timing(contentOpacity, {
+          toValue: 1,
+          duration: 260,
+          useNativeDriver: true,
+        }),
+      ]).start();
+    };
+
+    const targetNode = targetImageRef.current;
+    if (
+      sourceRect &&
+      targetNode &&
+      typeof targetNode.measureInWindow === 'function'
+    ) {
+      requestAnimationFrame(() => {
+        targetNode.measureInWindow((tx, ty, tw, th) => {
+          if (tw > 0 && th > 0) {
+            const dx =
+              sourceRect.x + sourceRect.width / 2 - (tx + tw / 2);
+            const dy =
+              sourceRect.y + sourceRect.height / 2 - (ty + th / 2);
+            const scale = Math.max(0.15, Math.min(1, sourceRect.height / th));
+            runEnterAnimation(dx, dy, scale);
+          } else {
+            runEnterAnimation(-width * 0.32, -60, 0.28);
+          }
+        });
+      });
+      return;
+    }
+
+    runEnterAnimation(-width * 0.32, -60, 0.28);
   }, [
     product?.id,
-    startOffsetX,
-    startOffsetY,
+    sourceRect,
+    width,
     imageTranslateX,
     imageTranslateY,
     imageScale,
@@ -108,20 +140,21 @@ export function ProductDetailScreen() {
 
       event.preventDefault();
       isExitingRef.current = true;
+      const { x, y, scale } = startTransformRef.current;
 
       Animated.parallel([
         Animated.timing(imageTranslateX, {
-          toValue: startOffsetX,
+          toValue: x,
           duration: 220,
           useNativeDriver: true,
         }),
         Animated.timing(imageTranslateY, {
-          toValue: startOffsetY,
+          toValue: y,
           duration: 220,
           useNativeDriver: true,
         }),
         Animated.timing(imageScale, {
-          toValue: startScale,
+          toValue: scale,
           duration: 220,
           useNativeDriver: true,
         }),
@@ -144,8 +177,6 @@ export function ProductDetailScreen() {
   }, [
     navigation,
     product,
-    startOffsetX,
-    startOffsetY,
     imageTranslateX,
     imageTranslateY,
     imageScale,
@@ -180,25 +211,31 @@ export function ProductDetailScreen() {
       contentContainerStyle={styles.content}
     >
       <View style={styles.imageWrapper}>
-        <Animated.View
-          style={[
-            styles.animatedImageContainer,
-            {
-              opacity: imageOpacity,
-              transform: [
-                { translateX: imageTranslateX },
-                { translateY: imageTranslateY },
-                { scale: imageScale },
-              ],
-            },
-          ]}
+        <View
+          ref={targetImageRef}
+          collapsable={false}
+          style={styles.animatedImageContainer}
         >
-          <ProductImage
-            uri={product.image}
-            title={product.title}
-            style={styles.image}
-          />
-        </Animated.View>
+          <Animated.View
+            style={[
+              styles.animatedImageContainer,
+              {
+                opacity: imageOpacity,
+                transform: [
+                  { translateX: imageTranslateX },
+                  { translateY: imageTranslateY },
+                  { scale: imageScale },
+                ],
+              },
+            ]}
+          >
+            <ProductImage
+              uri={product.image}
+              title={product.title}
+              style={styles.image}
+            />
+          </Animated.View>
+        </View>
       </View>
 
       <Animated.View

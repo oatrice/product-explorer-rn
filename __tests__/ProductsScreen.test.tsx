@@ -137,6 +137,11 @@ describe('ProductsScreen', () => {
     });
 
     fireEvent.press(getByText('Classic Cotton Shirt'));
-    expect(mockNavigate).toHaveBeenCalledWith('ProductDetail', { productId: 1 });
+    await waitFor(() => {
+      expect(mockNavigate).toHaveBeenCalledWith(
+        'ProductDetail',
+        expect.objectContaining({ productId: 1 })
+      );
+    });
   });
 });

@@ -148,4 +148,59 @@ describe('FavoritesContext', () => {
     });
     expect(getByTestId('count').props.children).toBe(0);
   });
+
+  it('does not resurrect an item removed before hydration completes', async () => {
+    let resolveGetItem: (value: string | null) => void = () => {};
+    (AsyncStorage.getItem as jest.Mock).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveGetItem = resolve;
+        })
+    );
+
+    const { getByTestId } = render(
+      <FavoritesProvider>
+        <Consumer />
+      </FavoritesProvider>
+    );
+
+    // User removes A before storage has loaded.
+    fireEvent.press(getByTestId('removeA'));
+
+    // Storage finishes loading and contains A and B.
+    resolveGetItem(JSON.stringify([productA, productB]));
+
+    await waitFor(() => {
+      expect(getByTestId('ids').props.children).toBe('2');
+    });
+    expect(getByTestId('isFavA').props.children).toBe('false');
+  });
+
+  it('does not resurrect an item toggled off before hydration completes', async () => {
+    let resolveGetItem: (value: string | null) => void = () => {};
+    (AsyncStorage.getItem as jest.Mock).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveGetItem = resolve;
+        })
+    );
+
+    const { getByTestId } = render(
+      <FavoritesProvider>
+        <Consumer />
+      </FavoritesProvider>
+    );
+
+    // User toggles A on then off before storage has loaded.
+    fireEvent.press(getByTestId('toggleA'));
+    fireEvent.press(getByTestId('toggleA'));
+
+    // Storage finishes loading and contains A and B.
+    resolveGetItem(JSON.stringify([productA, productB]));
+
+    await waitFor(() => {
+      expect(getByTestId('ids').props.children).toBe('2');
+    });
+    expect(getByTestId('isFavA').props.children).toBe('false');
+  });
 });

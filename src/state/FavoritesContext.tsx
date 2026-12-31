@@ -38,56 +38,72 @@ function deduplicateProducts(items: Product[]): Product[] {
 export function FavoritesProvider({ children }: { children: React.ReactNode }) {
   const [favorites, setFavorites] = useState<Product[]>([]);
   const [isHydrated, setIsHydrated] = useState(false);
-  const shouldPersistRef = useRef(false);
   const hasUserMutatedRef = useRef(false);
+  const shouldPersistRef = useRef(false);
+  const removedBeforeHydrationRef = useRef<Set<number>>(new Set());
 
   useEffect(() => {
-    let isMounted = true;
+    let mounted = true;
 
-    async function hydrate() {
+    const hydrate = async () => {
       try {
-        const stored = await AsyncStorage.getItem(FAVORITES_STORAGE_KEY);
-        if (!isMounted || !stored) return;
-        const parsed: unknown = JSON.parse(stored);
-        if (Array.isArray(parsed)) {
-          const storedFavorites = deduplicateProducts(parsed as Product[]);
-          if (hasUserMutatedRef.current) {
-            // User already changed favorites before storage finished loading.
-            // Merge stored items into current state so we don't lose old favorites.
-            setFavorites((prev) => deduplicateProducts([...prev, ...storedFavorites]));
-          } else {
-            setFavorites(storedFavorites);
+        const raw = await AsyncStorage.getItem(FAVORITES_STORAGE_KEY);
+        if (!mounted) return;
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            const storedFavorites = deduplicateProducts(parsed);
+            const removedIds = new Set(removedBeforeHydrationRef.current);
+            setFavorites((prev) => {
+              if (!hasUserMutatedRef.current) {
+                return storedFavorites;
+              }
+              // Keep user mutations made before hydration finished, but respect
+              // explicit removals/toggle-offs that happened before hydration.
+              const mergedStored = removedIds.size > 0
+                ? storedFavorites.filter((item) => !removedIds.has(item.id))
+                : storedFavorites;
+              return deduplicateProducts([...prev, ...mergedStored]);
+            });
           }
         }
       } catch {
-        // Ignore corrupted or unavailable storage and keep empty in-memory list
+        // Ignore malformed storage and keep an empty, usable in-memory state.
       } finally {
-        if (isMounted) {
-          shouldPersistRef.current = true;
+        removedBeforeHydrationRef.current.clear();
+        shouldPersistRef.current = true;
+        if (mounted) {
           setIsHydrated(true);
         }
       }
-    }
+    };
 
-    void hydrate();
+    hydrate();
 
     return () => {
-      isMounted = false;
+      mounted = false;
     };
   }, []);
 
   useEffect(() => {
     if (!shouldPersistRef.current) return;
-    void AsyncStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(favorites)).catch(
-      () => {
-        // Persistence errors must not crash the app; in-memory state remains authoritative
+
+    const persist = async () => {
+      try {
+        await AsyncStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(favorites));
+      } catch {
+        // Ignore persistence errors to avoid crashing the app.
       }
-    );
+    };
+
+    persist();
   }, [favorites]);
 
   const addFavorite = useCallback((product: Product) => {
     hasUserMutatedRef.current = true;
-    shouldPersistRef.current = true;
+    if (!shouldPersistRef.current) {
+      removedBeforeHydrationRef.current.delete(product.id);
+    }
     setFavorites((prev) => {
       if (prev.some((item) => item.id === product.id)) {
         return prev;
@@ -98,21 +114,25 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
 
   const removeFavorite = useCallback((productId: number) => {
     hasUserMutatedRef.current = true;
-    shouldPersistRef.current = true;
-    setFavorites((prev) => {
-      const next = prev.filter((item) => item.id !== productId);
-      return next.length === prev.length ? prev : next;
-    });
+    if (!shouldPersistRef.current) {
+      removedBeforeHydrationRef.current.add(productId);
+    }
+    setFavorites((prev) => prev.filter((item) => item.id !== productId));
   }, []);
 
   const toggleFavorite = useCallback((product: Product) => {
     hasUserMutatedRef.current = true;
-    shouldPersistRef.current = true;
     setFavorites((prev) => {
       const exists = prev.some((item) => item.id === product.id);
-      return exists
-        ? prev.filter((item) => item.id !== product.id)
-        : [...prev, product];
+      if (!shouldPersistRef.current) {
+        if (exists) {
+          removedBeforeHydrationRef.current.add(product.id);
+        } else {
+          removedBeforeHydrationRef.current.delete(product.id);
+        }
+      }
+      const next = exists ? prev.filter((item) => item.id !== product.id) : [...prev, product];
+      return next;
     });
   }, []);
 
@@ -121,7 +141,7 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
     [favorites]
   );
 
-  const value = useMemo(
+  const value = useMemo<FavoritesContextValue>(
     () => ({
       favorites,
       isHydrated,
@@ -133,15 +153,13 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
     [favorites, isHydrated, isFavorite, addFavorite, removeFavorite, toggleFavorite]
   );
 
-  return (
-    <FavoritesContext.Provider value={value}>{children}</FavoritesContext.Provider>
-  );
+  return <FavoritesContext.Provider value={value}>{children}</FavoritesContext.Provider>;
 }
 
 export function useFavorites(): FavoritesContextValue {
-  const ctx = useContext(FavoritesContext);
-  if (!ctx) {
-    throw new Error('useFavorites must be used within a FavoritesProvider');
+  const context = useContext(FavoritesContext);
+  if (!context) {
+    throw new Error('useFavorites must be used within FavoritesProvider');
   }
-  return ctx;
+  return context;
 }
